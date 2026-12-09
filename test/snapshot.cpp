@@ -77,7 +77,7 @@ int main (int argc, char** argv)
         }
         // 3) the Fuzz preset, a kick on the sidechain, and HEAR REMOVED on screen
         {
-            proc.setCurrentProgram (4);
+            proc.loadProgram (4);
             check (proc.apvts.getRawParameterValue ("grit")->load() > 0.3f, "the Fuzz preset turns GRIT up");
             check (proc.apvts.getRawParameterValue ("monoLows")->load() > 0.5f, "the Fuzz preset folds the lows to mono");
             auto layout = proc.getBusesLayout();
@@ -103,15 +103,15 @@ int main (int argc, char** argv)
             proc.apvts.getParameter ("squeeze")->setValueNotifyingHost (0.9f);
             check (proc.saveUserPreset (name), "save user preset");
             check (LeviathanProcessor::fileForPresetName (name).existsAsFile(), "preset file exists");
-            proc.setCurrentProgram (0);
+            proc.loadProgram (0);
             check (proc.apvts.getRawParameterValue ("squeeze")->load() < 0.5f, "factory preset resets squeeze");
             check (proc.loadUserPreset (LeviathanProcessor::fileForPresetName (name)), "load user preset");
             check (proc.apvts.getRawParameterValue ("squeeze")->load() > 0.85f, "user preset restored squeeze");
             LeviathanProcessor::fileForPresetName (name).deleteFile();
         }
         // 4) every factory preset loads; state round trip
-        for (int i = 0; i < proc.getNumPrograms(); ++i) proc.setCurrentProgram (i);
-        proc.setCurrentProgram (1);
+        for (int i = 0; i < proc.getNumPrograms(); ++i) proc.loadProgram (i);
+        proc.loadProgram (1);
         juce::MemoryBlock mb; proc.getStateInformation (mb);
         LeviathanProcessor other; other.setStateInformation (mb.getData(), (int) mb.getSize());
         check (other.apvts.getRawParameterValue ("clank")->load() == proc.apvts.getRawParameterValue ("clank")->load()
