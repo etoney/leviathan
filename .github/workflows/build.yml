@@ -1,0 +1,146 @@
+name: Build Leviathan
+
+on:
+  push:
+    branches: [main]
+  pull_request:          # builds and test-installs, but publishes nothing (pushes below run on main only)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # DSP / Oracle tests and the plugin checks + GUI snapshot, in their own job (Intel only, so it builds fast)
+  checks:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: DSP and Oracle tests
+        run: |
+          cmake --build build --config Release --parallel --target leviathan_dsp_test
+          "$(find build -type f -name leviathan_dsp_test -perm -u+x | head -1)"
+      - name: Plugin checks + GUI snapshot
+        run: |
+          cmake --build build --config Release --parallel --target LeviathanSnapshot
+          "$(find build -type f -name LeviathanSnapshot -perm -u+x | head -1)" "$PWD/gui.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Leviathan-screenshots
+          path: gui*.png
+      - name: Publish the screenshot (main only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/shot && cp gui*.png /tmp/shot/ && cd /tmp/shot && git init -q -b screenshots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "GUI snapshot for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, windows-latest]   # the Intel runner still builds universal arm64 + x86_64
+    runs-on: ${{ matrix.os }}
+    env:   # only whether the Apple secrets exist, not the secrets themselves
+      HAVE_SIGNING: ${{ secrets.MACOS_CERT_APP_P12 != '' && secrets.MACOS_CERT_INSTALLER_P12 != '' }}
+      HAVE_NOTARY: ${{ secrets.NOTARY_KEY_P8 != '' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          else
+            cmake -B build -DCMAKE_BUILD_TYPE=Release
+          fi
+      - name: Build
+        run: cmake --build build --config Release --parallel --target Leviathan_VST3
+      - name: Build AU (macOS)
+        if: runner.os == 'macOS'
+        run: cmake --build build --config Release --parallel --target Leviathan_AU
+      - name: Check universal + ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -e
+          for b in build/*_artefacts/Release/VST3/*.vst3 build/*_artefacts/Release/AU/*.component; do
+            [ -e "$b" ] || continue
+            n=$(basename "$b"); n="${n%.*}"
+            bin="$b/Contents/MacOS/$n"
+            archs=$(lipo -archs "$bin"); minos=$(vtool -show-build "$bin" 2>/dev/null | awk '/minos/{print $2; exit}')
+            echo "$n: $archs (min macOS $minos)"
+            if [[ "$archs" != *arm64* || "$archs" != *x86_64* ]]; then echo "::error::$n is not universal ($archs)"; exit 1; fi
+            codesign --force --deep -s - "$b"
+          done
+      # Own macOS installer (.pkg). Leviathan ships on its own, not in the CDMC_master_system_installer.
+      - name: Sign with Developer ID (macOS, only when the Apple secrets are set)
+        if: runner.os == 'macOS' && env.HAVE_SIGNING == 'true'
+        env:
+          MACOS_CERT_APP_P12: ${{ secrets.MACOS_CERT_APP_P12 }}
+          MACOS_CERT_INSTALLER_P12: ${{ secrets.MACOS_CERT_INSTALLER_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: bash installer/mac/sign.sh
+      - name: Build the installer .pkg (macOS)
+        if: runner.os == 'macOS'
+        run: bash installer/mac/build.sh
+      - name: Notarize and staple the installer (macOS, only when the Apple secrets are set)
+        if: runner.os == 'macOS' && env.HAVE_SIGNING == 'true' && env.HAVE_NOTARY == 'true'
+        env:
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: bash installer/mac/notarize.sh
+      - name: Test-install the .pkg on this Mac
+        if: runner.os == 'macOS'
+        run: bash installer/mac/test-install.sh
+      # Windows installer (unsigned Inno Setup .exe): VST3 to C:\Program Files\Common Files\VST3, guides to
+      # C:\Program Files\Castle Danger Music Company\Guides. Same idea as the macOS .pkg above.
+      - name: Build the installer .exe (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./installer/windows/build.ps1
+      - name: Test-install the .exe on this PC (and uninstall it)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./installer/windows/test-install.ps1
+      - name: Package release zip (same layout as the site downloads)
+        shell: bash
+        run: |
+          VER=$(sed -n 's/^project(LEVIATHAN VERSION \([0-9.]*\)).*/\1/p' CMakeLists.txt)
+          OS=$([ "$RUNNER_OS" = "macOS" ] && echo macOS || echo Windows)
+          ZIP="Leviathan-v${VER}-${OS}.zip"
+          R=build/Leviathan_artefacts/Release
+          mkdir -p pkg/Leviathan/VST3
+          cp readme.txt controls.txt LICENSE.txt THIRD-PARTY-NOTICES.txt pkg/Leviathan/
+          cp -R "$R/VST3/Leviathan.vst3" pkg/Leviathan/VST3/
+          if [ "$OS" = "macOS" ]; then
+            mkdir -p pkg/Leviathan/AU && cp -R "$R/AU/Leviathan.component" pkg/Leviathan/AU/
+            (cd pkg && ditto -c -k --sequesterRsrc --keepParent Leviathan "../$ZIP")
+          else
+            (cd pkg && 7z a -tzip -mx=9 "../$ZIP" Leviathan > /dev/null)   # 7z writes forward-slash paths
+          fi
+          ls -la "$ZIP"
+          BR="downloads-$(echo $OS | tr 'A-Z' 'a-z')"
+          mkdir -p /tmp/dl && cp "$ZIP" /tmp/dl/
+          if [ "$OS" = "macOS" ]; then cp "Leviathan-v${VER}-macOS-installer.pkg" /tmp/dl/; else cp "Leviathan-v${VER}-Windows-installer.exe" /tmp/dl/; fi   # the installers
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "not main: nothing published"; exit 0; }
+          cd /tmp/dl && git init -q -b "$BR" && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "$ZIP for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$BR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Leviathan-${{ runner.os }}
+          path: |
+            readme.txt
+            controls.txt
+            LICENSE.txt
+            THIRD-PARTY-NOTICES.txt
+            build/Leviathan_artefacts/Release/VST3
+            build/Leviathan_artefacts/Release/AU
+            Leviathan-v*-macOS-installer.pkg
+            Leviathan-v*-Windows-installer.exe
