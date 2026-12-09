@@ -6,7 +6,6 @@
 #include <map>
 
 class LeviathanProcessor : public juce::AudioProcessor
-                         , private juce::AsyncUpdater   // tells the host the current preset (see setCurrentProgram)
 {
 public:
     LeviathanProcessor();
@@ -28,7 +27,7 @@ public:
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
-    void setCurrentProgram (int index) override;   // the HOST's program change (guarded, see .cpp)
+    void setCurrentProgram (int index) override;   // the HOST's program change: ignored (see .cpp)
     void loadProgram (int index);                   // our own preset menu: always loads the preset
     const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
@@ -70,8 +69,6 @@ private:
     bool learning = false;
     int learnGeneration = -1;
     int currentProgram = 0;
-    juce::uint32 stateRestoredAtMs = 0;         // when the host last restored a saved session (0 = never)
-    void handleAsyncUpdate() override;          // tells the host which preset is current
     juce::String currentPresetName { "Default" };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LeviathanProcessor)
