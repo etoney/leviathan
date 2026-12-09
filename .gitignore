@@ -1,0 +1,9 @@
+build/
+*.wav
+build-installer/
+build-installer-win/
+build-sign/
+*.pkg
+*.exe
+notary.json
+gui*.png

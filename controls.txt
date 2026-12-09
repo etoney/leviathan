@@ -1,0 +1,164 @@
+===============================================================================
+  LEVIATHAN  //  CONTROLS QUICK REFERENCE
+  Castle Danger Music Company  //  Bass Polish From The Deep
+===============================================================================
+
+Leviathan is an insert effect for bass guitar. Put it FIRST on the bass track
+(after an amp sim, if you use one). It polishes the bass for the mix, and THE
+ORACLE tells you what to fix at the amp, the DI or the instrument.
+
+The plugin is laid out top to bottom:
+
+  THE DEPTHS   a live picture of the bass: what comes in, what goes out,
+               and (in red, hanging from the top) what RESONANCE is cutting
+  THE ORACLE   advice for your bass tone, plus AUTO-SET
+  THE CHAIN    the polish, in the order the sound goes through it:
+               CLEANUP > SPLIT > RESONANCE > LEVELER > SCULPT > KICK SPACE >
+               POLISH > IN / OUT
+
+Quick start: put Leviathan first on the bass, press AUTO-SET and play the
+part (about eight seconds of playing). Note what the Oracle lights up for
+your next session, pick a preset (Pick, Finger, Slap, Fuzz, Drop Tuned) if
+one fits, then fine-tune by ear. Use HEAR REMOVED to check that Leviathan
+only removes the junk, not the notes.
+
+Tip: hover over any knob or switch for a one-line reminder. Double-click a
+knob to reset it, or double-click the value under it to type a number
+(e.g. "35 Hz", "-3 dB", "40%", "150 ms").
+
+Latency: Leviathan delays the audio by 2048 samples (about 43 ms at 48 kHz;
+4096 at 88.2/96 kHz) and reports it to your DAW, which compensates
+automatically. It's a mixing tool: don't play live through it.
+
+
+-------------------------------------------------------------------------------
+THE ORACLE (advice for your bass tone)
+-------------------------------------------------------------------------------
+The Oracle listens to what comes IN (the raw bass, before any of Leviathan's
+own controls) and lights a lamp for each check:
+
+  green   fine for a mix
+  amber   worth a look
+  red     fix this at the source next time
+  dark    not heard enough yet
+
+  LEVEL    Clipping in the recording (nothing can undo it), or recorded too
+           quietly. Try: DI or interface gain so the hardest notes peak
+           around -10 dBFS.
+  SUB      Lots of deep sub or rumble under 45 Hz. It eats headroom and
+           blurs the low end. Try: the bass or amp's low knob down a little.
+           Fine on a 5-string or drop tuning: SUB CUT handles the rest.
+  MUD      A muddy bump in the low mids (200-700 Hz), so notes blur
+           together. Try: cut the low mids on the amp or bass, or move the
+           amp mic off the speaker's centre.
+  FLAB     Heavy distortion on the whole bass, lows included: the low end
+           goes flabby. Try: distort only the top (blend in a clean DI for
+           the lows), or record clean and use SPLIT + GRIT here.
+  EVEN     Notes that jump around in level, or notes that boom louder than
+           the rest (a room or cab mode). Try: even out your picking or
+           plucking, move the cab away from walls and corners, or record the
+           DI. LEVELER and BOOM take the rest.
+  STRINGS  Finger squeaks and fret clank. Try: lift your fingers off the
+           strings when you shift, flatwound or coated strings, or less
+           treble. NOISE takes the rest.
+  MONO     (stereo tracks only) The lows differ between left and right, so
+           they thin out or cancel in mono. Try: record the bass in mono and
+           keep stereo effects off the low end. MONO LOWS fixes it here.
+  PHASE    Deep notches in the tone: a DI and an amp (or two mics) blended
+           out of time or out of polarity. Try: line up the two tracks, or
+           flip the polarity of one and keep whichever sounds fuller.
+
+  LOW END  The gauge shows how the low end sits against the low mids, from
+           THIN to HEAVY. The middle is balanced.
+
+The Oracle only hears the sound, so it can't see your rig: each finding says
+what it heard and the usual fix. Its memory is about the last few seconds of
+playing, so it follows a new take; press START OVER to start fresh.
+
+  AUTO-SET       Click it, then play the bass part (about eight seconds).
+                 The button counts up (PLAYING... 45%) and shows
+                 AUTO-SET DONE when finished. Leviathan sets SUB CUT, NOISE,
+                 RESONANCE (depth and boom), LEVELER (squeeze), MONO LOWS
+                 and SCULPT to suit the bass, and switches those stages on.
+                 Levels, SPLIT's GRIT and SQUASH, KICK SPACE and POLISH are
+                 left alone. The preset name shows "Auto-set". Click again
+                 while it listens to cancel.
+  START OVER     The Oracle forgets what it heard and judges the next take
+                 from scratch.
+
+
+-------------------------------------------------------------------------------
+THE CHAIN
+-------------------------------------------------------------------------------
+Each plate glows red while its stage is on. Plates that turn the sound down
+show a red bar under the title: how much they are taking off right now.
+
+CLEANUP
+  SUB      switch for SUB CUT.
+  SUB CUT  Steep low cut (24 dB/oct), 20-80 Hz. Clears rumble and sub-sonic
+           energy below the lowest note. 30-40 Hz suits most basses; go
+           lower for drop tunings.
+  NOISE    switch and amount for the string-noise tamer. Turns down finger
+           squeaks, fret clank and buzz between notes, only while they
+           happen. The attack of each real note is left alone.
+
+SPLIT  (the bass is split in two: clean lows, character on top)
+  FREQ       Where the split sits, 60-400 Hz (100-200 Hz suits most basses).
+  GRIT       Distortion on the top half only. The bass growls and cuts
+             through while the lows stay tight.
+  SQUASH     Compression on the top half only: evens out growl and clank
+             without pumping the lows.
+  MONO LOWS  Folds everything under the split to mono, so a stereo bass
+             stays solid on club systems and in mono.
+
+RESONANCE
+  DEPTH   How hard ringing peaks (cab, room and body ring) are ducked when
+          they flare up. Watch the red curve in THE DEPTHS.
+  BOOM    Evens out the notes that boom louder than the rest (a room or
+          cab mode). It learns where they are as you play.
+  SHARP   Low: catches broad, honky bumps. High: only narrow ringing peaks.
+
+LEVELER
+  SQUEEZE  Evens out the notes so every note sits at the same level. It
+           judges the lows, so clanky notes don't fool it.
+  PUNCH    Low: grabs the attack too, smooth and round. High: lets the pick
+           or finger attack through before it clamps down.
+
+SCULPT  (broad tone controls, +-6 dB)
+  SUB     Deep weight under 45 Hz. Careful: most speakers can't play it.
+  THUMP   Punch and body around 100 Hz, the part you feel.
+  GROWL   The note itself around 700 Hz: turn up to hear the bass on small
+          speakers.
+  CLANK   String attack and definition around 2.5 kHz.
+
+KICK SPACE  (needs the kick drum on Leviathan's sidechain input, "Kick")
+  DUCK     How far the bass's lows dip when the kick hits, so the two don't
+           fight. Only the lows move; the growl and clank stay put.
+  LENGTH   How long the dip lasts after each kick, 30-400 ms. Shorter for
+           fast double kicks.
+  The plate shows NO KICK ROUTED until something comes in on the sidechain.
+  How to route it depends on your DAW: look for "sidechain" in its manual.
+
+POLISH
+  HARMONICS  Adds upper harmonics of the low notes, so the bass shows up on
+             phones and laptop speakers that can't play the lows.
+  HEAT       Gentle saturation that only bites on the loud parts.
+
+IN / OUT
+  INPUT         Level into Leviathan (the Oracle always hears the bass's own
+                level).
+  MIX           Blend of the polished bass with the untouched one.
+  OUTPUT        Level out of Leviathan.
+  HEAR REMOVED  Plays only what SUB CUT, NOISE and RESONANCE take out. You
+                should hear rumble, squeaks and boom, not the notes.
+
+
+-------------------------------------------------------------------------------
+PRESETS
+-------------------------------------------------------------------------------
+Default, Pick, Finger, Slap, Fuzz, Drop Tuned, Gentle Touch. Presets never
+change INPUT or OUTPUT. SAVE stores your own (shared by every project), OPEN
+shows the folder they live in, DELETE removes the one that's loaded.
+
+The update lamp next to the Castle Danger badge lights up when a newer
+version is on castledangermusic.com.
