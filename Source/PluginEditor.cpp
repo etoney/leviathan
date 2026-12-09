@@ -790,7 +790,7 @@ LeviathanEditor::LeviathanEditor (LeviathanProcessor& p)
                 showMessage ("Couldn't load preset", "That preset file is missing or damaged.");
         }
         else if (id >= 1 && id <= proc.getNumPrograms())
-            proc.setCurrentProgram (id - 1);
+            proc.loadProgram (id - 1);
     };
     presetBox.onChange = [this] { presetBox.onPick (presetBox.getSelectedId()); };
     addAndMakeVisible (presetBox);
